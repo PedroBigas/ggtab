@@ -1,7 +1,7 @@
 # Progresso
 
 **Etapa atual:** 1
-**Próxima tarefa:** CI rodando lint e testes
+**Próxima tarefa:** cadastro e login com email e senha
 
 ## Feito
 
@@ -13,7 +13,7 @@
 - [x] Monorepo com `web`, `api` e `shared`, mais lint e testes configurados
 - [x] Postgres local com Docker Compose
 - [x] Primeira migration: só `User`, `Game`, `Genre`, `AuthIdentity`, `LibraryEntry` e `Playthrough`, com o SQL extra do `decisoes.md`
-- [ ] CI rodando lint e testes
+- [x] CI rodando lint e testes
 - [ ] Cadastro e login com email e senha
 - [ ] Login com Google e Steam
 - [ ] Primeiro acesso: escolher o nome de usuário

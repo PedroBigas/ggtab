@@ -34,6 +34,8 @@ interface GameProvider {
 - **Schemas Zod direto no NestJS, sem `nestjs-zod`.** A versão 12 já aceita esses schemas na validação e no Swagger.
 - **`shared` é compilado antes dos apps.** A API roda em Node puro no servidor e precisa de JavaScript, não de TypeScript.
 - **Um `.env.example` por app.** O Next só lê o `.env` da própria pasta, e cada app vai para um servidor diferente.
+- **CI no GitHub Actions, em um job só.** Roda lint, tipos, testes e build no Ubuntu a cada push na `develop` ou na `main` e em pull requests. Vários jobs repetiriam a instalação. O Postgres sobe pelo mesmo `compose.yaml` do desenvolvimento, e as versões do pnpm e do Node vêm do `package.json`, para não duplicar nada.
+- **Actions fixadas pelo commit, e não pela tag**, porque uma tag pode ser trocada por outra pessoa. O CI só tem permissão de leitura e não usa segredos.
 
 ## Plataformas
 
