@@ -58,4 +58,18 @@ As regras 1 a 7 e a 9 precisam de teste automatizado.
 
 ## Comandos
 
-Preencher quando o monorepo for criado: instalar, rodar em desenvolvimento, testar, lint e migration.
+Basta ter o pnpm: o `pnpm install` baixa o Node 24 só para este projeto (`devEngines` no `package.json`; ao trocar a versão, atualizar também o `.nvmrc`). Rodar na raiz, sempre pelo pnpm:
+
+- `pnpm install`: instala tudo
+- `pnpm dev`: sobe o web (http://localhost:3000) e a API (http://localhost:3001, Swagger em `/docs`)
+- `pnpm test`: testes dos três pacotes
+- `pnpm lint`: ESLint e checagem do Prettier
+- `pnpm typecheck`: checagem de tipos
+- `pnpm build`: build de produção
+- `pnpm format`: formata o código
+
+Para um pacote só: `pnpm turbo run test --filter=@ggtab/api` (ou `@ggtab/web`, `@ggtab/shared`).
+
+Variáveis de ambiente: cada app tem o seu `.env.example`; copiar para `.env` na mesma pasta.
+
+Migration: preencher quando o Prisma entrar.

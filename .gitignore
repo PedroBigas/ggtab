@@ -1,0 +1,23 @@
+node_modules/
+
+# Build e cache
+dist/
+.next/
+.turbo/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Segredos
+.env
+.env.*
+!.env.example
+
+# Logs e sistema
+*.log
+.DS_Store
+Thumbs.db
+
+# Configuração pessoal
+.vercel/
+.claude/settings.local.json

@@ -28,6 +28,12 @@ interface GameProvider {
 - **Nunca juntar contas pelo email.** Na etapa 1 o email não é verificado, então alguém poderia se cadastrar com o email de outra pessoa e ficar com acesso à conta quando ela entrasse pelo Google. Vincular Google ou Steam só com o usuário já logado. Se o email do Google já estiver em uso, avisar e pedir para entrar com a senha e vincular.
 - **Sem recuperação de senha por email na etapa 1**, porque poucas pessoas vão usar. O autor redefine por um comando no servidor, que gera uma senha temporária e encerra as sessões do usuário. Quem vinculou Google ou Steam entra por lá. Rever antes de divulgar o site.
 - **O mínimo de segurança não muda:** senha com hash Argon2id, limite de tentativas no login e HTTPS.
+- **Versões da base (dezembro de 2026).** Node 24 LTS e pnpm 11, por serem mais maduros que o 26 e o 12. TypeScript 6 porque o `typescript-eslint` ainda não aceita o 7. ESLint 9 porque os plugins usados pelo Next, entre eles o de acessibilidade, ainda não declaram suporte ao 10; o 9 já não recebe suporte, então trocar assim que os plugins acompanharem.
+- **O pnpm baixa o Node do projeto.** Assim a versão é a mesma em qualquer máquina, sem trocar o Node global nem afetar outros projetos. Vale para comandos rodados pelo pnpm; `node` direto no terminal usa o global.
+- **ESM em todo o monorepo e Vitest nos três pacotes.** O NestJS 12 já é ESM, e assim há um só build do `shared` e uma só ferramenta de teste.
+- **Schemas Zod direto no NestJS, sem `nestjs-zod`.** A versão 12 já aceita esses schemas na validação e no Swagger.
+- **`shared` é compilado antes dos apps.** A API roda em Node puro no servidor e precisa de JavaScript, não de TypeScript.
+- **Um `.env.example` por app.** O Next só lê o `.env` da própria pasta, e cada app vai para um servidor diferente.
 
 ## Plataformas
 

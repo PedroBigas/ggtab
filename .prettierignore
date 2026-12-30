@@ -1,0 +1,10 @@
+dist
+.next
+.turbo
+coverage
+next-env.d.ts
+pnpm-lock.yaml
+
+# Documentação escrita à mão
+docs
+CLAUDE.md

@@ -1,0 +1,12 @@
+:root {
+  --noite: #1d1138;
+  --branco: #ffffff;
+}
+
+body {
+  margin: 0;
+  padding: 2rem;
+  background: var(--noite);
+  color: var(--branco);
+  font-family: system-ui, sans-serif;
+}
