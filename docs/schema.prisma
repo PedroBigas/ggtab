@@ -1,0 +1,275 @@
+// Prisma 6. No Prisma 7, a url do datasource vai para o prisma.config.ts.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Platform {
+  STEAM
+  XBOX
+  PSN
+}
+
+enum AuthProvider {
+  GOOGLE
+  STEAM
+}
+
+enum PlayStatus {
+  WANT_TO_PLAY
+  PLAYING
+  COMPLETED
+  DROPPED
+}
+
+// Status de uma jogada específica. "Quero jogar" não é uma jogada.
+enum PlaythroughStatus {
+  PLAYING
+  COMPLETED
+  DROPPED
+}
+
+enum SyncStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+// ───────────── ETAPA 1: usuários, catálogo e biblioteca ─────────────
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  username     String   @unique // salvar sempre em minúsculas
+  email        String?  @unique // idem. null = entrou pela Steam, que não informa email
+  passwordHash String? // null = só usa Google ou Steam
+  displayName  String?
+  avatarUrl    String?
+  bio          String?
+  isPublic     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  authIdentities   AuthIdentity[]
+  library          LibraryEntry[]
+  platformAccounts PlatformAccount[]
+}
+
+// Login por Google ou Steam. Um usuário pode ter os dois, além da senha.
+model AuthIdentity {
+  id         String       @id @default(uuid()) @db.Uuid
+  userId     String       @db.Uuid
+  provider   AuthProvider
+  providerId String // "sub" do Google ou SteamID64
+  createdAt  DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId])
+  @@unique([userId, provider])
+}
+
+// Cópia local do IGDB. Só entra aqui o jogo que alguém buscou ou importou.
+model Game {
+  id          String    @id @default(uuid()) @db.Uuid
+  igdbId      Int       @unique
+  slug        String    @unique
+  name        String
+  summary     String?
+  coverUrl    String?
+  releaseDate DateTime? @db.Date
+  syncedAt    DateTime  @default(now()) // última atualização vinda do IGDB
+  createdAt   DateTime  @default(now())
+
+  genres        Genre[]
+  entries       LibraryEntry[]
+  externalGames ExternalGame[]
+  ownedMatches  OwnedGame[]
+
+  @@index([name])
+}
+
+model Genre {
+  id     Int    @id @default(autoincrement())
+  igdbId Int    @unique
+  name   String
+  games  Game[]
+}
+
+// O que o USUÁRIO diz sobre o jogo: uma linha por jogo, com o estado atual.
+// O sync nunca altera uma linha existente.
+model LibraryEntry {
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String     @db.Uuid
+  gameId    String     @db.Uuid
+  status    PlayStatus // acompanha a jogada mais recente; atualizar na mesma transação
+  rating    Int?       @db.SmallInt // nota atual, 1 a 10. É a que conta na média do jogo
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game         Game          @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  playthroughs Playthrough[]
+
+  @@unique([userId, gameId])
+  @@index([userId, status])
+  @@index([gameId])
+}
+
+// Cada vez que o usuário jogou. number = 1 é a primeira; 2 em diante, rejogadas.
+model Playthrough {
+  id             String            @id @default(uuid()) @db.Uuid
+  libraryEntryId String            @db.Uuid
+  number         Int               @db.SmallInt
+  status         PlaythroughStatus @default(PLAYING)
+  rating         Int?              @db.SmallInt // nota dada naquela jogada, 1 a 10
+  review         String?
+  reviewedAt     DateTime?
+  startedAt      DateTime?         @db.Date // null = não lembra
+  finishedAt     DateTime?         @db.Date
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  libraryEntry LibraryEntry  @relation(fields: [libraryEntryId], references: [id], onDelete: Cascade)
+  sessions     PlaySession[]
+
+  @@unique([libraryEntryId, number])
+  @@index([reviewedAt])
+}
+
+// ───────────── ETAPA 2: sync com plataformas ─────────────
+
+model PlatformAccount {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @db.Uuid
+  platform     Platform
+  externalId   String // SteamID64, XUID ou accountId da PSN
+  displayName  String?
+  verifiedAt   DateTime? // preenchido quando há login oficial (Steam)
+  lastSyncedAt DateTime?
+  createdAt    DateTime  @default(now())
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ownedGames OwnedGame[]
+  syncRuns   SyncRun[]
+
+  @@unique([userId, platform])
+  @@index([platform, externalId])
+}
+
+// O jogo como a plataforma conhece. Compartilhado entre todos os usuários.
+model ExternalGame {
+  id         String   @id @default(uuid()) @db.Uuid
+  platform   Platform
+  externalId String // appid da Steam, titleId etc.
+  name       String
+  gameId     String?  @db.Uuid // null = ainda sem correspondência no catálogo
+  createdAt  DateTime @default(now())
+
+  game         Game?         @relation(fields: [gameId], references: [id], onDelete: SetNull)
+  owners       OwnedGame[]
+  achievements Achievement[]
+
+  @@unique([platform, externalId])
+  @@index([gameId])
+}
+
+// O que a PLATAFORMA diz sobre o usuário. Só o sync escreve aqui,
+// exceto gameOverrideId (correção manual) e isIgnored, que são do usuário.
+model OwnedGame {
+  id                String    @id @default(uuid()) @db.Uuid
+  platformAccountId String    @db.Uuid
+  externalGameId    String    @db.Uuid
+  gameOverrideId    String?   @db.Uuid // tem prioridade sobre ExternalGame.gameId
+  isIgnored         Boolean   @default(false) // some da aba "Importados"
+  playtimeMinutes   Int? // null = plataforma não informa
+  lastPlayedAt      DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  platformAccount PlatformAccount    @relation(fields: [platformAccountId], references: [id], onDelete: Cascade)
+  externalGame    ExternalGame       @relation(fields: [externalGameId], references: [id], onDelete: Restrict)
+  gameOverride    Game?              @relation(fields: [gameOverrideId], references: [id], onDelete: SetNull)
+  snapshots       PlaytimeSnapshot[]
+  unlocked        UnlockedAchievement[]
+
+  @@unique([platformAccountId, externalGameId]) // garante o upsert idempotente
+  @@index([externalGameId])
+}
+
+// Conquista ou troféu que existe no jogo. Compartilhado entre todos.
+model Achievement {
+  id             String   @id @default(uuid()) @db.Uuid
+  externalGameId String   @db.Uuid
+  externalId     String // apiname da Steam, por exemplo
+  name           String
+  description    String? // conquistas ocultas podem vir sem descrição
+  iconUrl        String?
+  isHidden       Boolean  @default(false)
+  globalPercent  Decimal? @db.Decimal(5, 2) // % de jogadores que têm; serve de raridade
+
+  externalGame ExternalGame          @relation(fields: [externalGameId], references: [id], onDelete: Cascade)
+  unlocks      UnlockedAchievement[]
+
+  @@unique([externalGameId, externalId])
+}
+
+// Conquista que o usuário desbloqueou. Só o sync escreve aqui.
+model UnlockedAchievement {
+  ownedGameId   String    @db.Uuid
+  achievementId String    @db.Uuid
+  unlockedAt    DateTime?
+
+  ownedGame   OwnedGame   @relation(fields: [ownedGameId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@id([ownedGameId, achievementId])
+  @@index([achievementId])
+}
+
+// Total acumulado por dia. A diferença entre dois dias dá as horas do período.
+model PlaytimeSnapshot {
+  ownedGameId  String   @db.Uuid
+  date         DateTime @db.Date
+  totalMinutes Int
+
+  ownedGame OwnedGame @relation(fields: [ownedGameId], references: [id], onDelete: Cascade)
+
+  @@id([ownedGameId, date])
+}
+
+model SyncRun {
+  id                String     @id @default(uuid()) @db.Uuid
+  platformAccountId String     @db.Uuid
+  status            SyncStatus @default(QUEUED)
+  gamesFound        Int?
+  gamesUnmatched    Int?
+  error             String?
+  createdAt         DateTime   @default(now())
+  startedAt         DateTime?
+  finishedAt        DateTime?
+
+  platformAccount PlatformAccount @relation(fields: [platformAccountId], references: [id], onDelete: Cascade)
+
+  @@index([platformAccountId, createdAt])
+}
+
+// ───────────── ETAPA 3: diário por sessão ─────────────
+
+model PlaySession {
+  id            String   @id @default(uuid()) @db.Uuid
+  playthroughId String   @db.Uuid
+  playedOn      DateTime @db.Date
+  minutes       Int?
+  note          String?
+  createdAt     DateTime @default(now())
+
+  playthrough Playthrough @relation(fields: [playthroughId], references: [id], onDelete: Cascade)
+
+  @@index([playthroughId, playedOn])
+}
