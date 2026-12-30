@@ -62,16 +62,17 @@ Basta ter o pnpm: o `pnpm install` baixa o Node 24 só para este projeto (`devEn
 
 - `pnpm install`: instala tudo
 - `pnpm dev`: sobe o web (http://localhost:3000) e a API (http://localhost:3001, Swagger em `/docs`)
-- `pnpm test`: testes dos três pacotes
+- `pnpm test`: testes dos três pacotes (exige `pnpm db:up`; usa o banco separado `ggtab_test`)
 - `pnpm lint`: ESLint e checagem do Prettier
 - `pnpm typecheck`: checagem de tipos
 - `pnpm build`: build de produção
 - `pnpm format`: formata o código
 - `pnpm db:up`: sobe o Postgres local e espera ficar pronto (exige o Docker aberto)
 - `pnpm db:down`: para o Postgres e mantém os dados
+- `pnpm db:migrate`: aplica as migrations no banco local; depois de mudar o `schema.prisma`, cria uma nova com `pnpm db:migrate --name <nome>`
 
 Para um pacote só: `pnpm turbo run test --filter=@ggtab/api` (ou `@ggtab/web`, `@ggtab/shared`).
 
-Variáveis de ambiente: cada app tem o seu `.env.example`; copiar para `.env` na mesma pasta.
+Variáveis de ambiente: cada app tem o seu `.env.example`; copiar para `.env` na mesma pasta. A API só sobe com o `apps/api/.env` criado e o banco ligado.
 
-Migration: preencher quando o Prisma entrar.
+No primeiro uso: `pnpm install`, copiar os `.env`, `pnpm db:up`, `pnpm db:migrate` e `pnpm dev`.

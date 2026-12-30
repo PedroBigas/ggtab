@@ -3,6 +3,7 @@ dist
 .turbo
 coverage
 next-env.d.ts
+apps/api/src/generated
 pnpm-lock.yaml
 
 # Documentação escrita à mão

@@ -75,9 +75,12 @@ ON "Playthrough" ("libraryEntryId")
 WHERE status = 'PLAYING';
 ```
 
-- **Postgres 18, não 19.** O 19 saiu em novembro de 2026; o 18 já tem um ano de correções e suporte até 2030. Confirmar com o Prisma 6 na primeira migration.
+- **Postgres 18, não 19.** O 19 saiu em novembro de 2026; o 18 já tem um ano de correções e suporte até 2030. Testado com o Prisma 6.19.
 - **Imagem Debian, não Alpine**, porque o Alpine tem suporte limitado a idiomas na ordenação de texto, e as listas de jogos têm acento.
 - **`compose.yaml` é só para desenvolvimento.** A senha fica nele porque o banco só aceita conexões da própria máquina e não tem dados reais. A VPS terá o próprio arquivo, com senha no `.env`.
+- **Gerador `prisma-client`, com o driver `pg`.** Gera TypeScript em ESM dentro do projeto, sem um binário diferente para Windows e Linux, e facilita ir para o Prisma 7. O código gerado fica fora do Git. O `docs/schema.prisma` é a referência das tabelas; a configuração do gerador que vale é a de `apps/api/prisma/schema.prisma`.
+- **Testes de regra rodam em um Postgres de verdade**, no banco `ggtab_test`. Um banco simulado não testaria os índices e limites, que são quem garante as regras.
+- **A API não sobe sem o banco.** O erro aparece na subida, e não na primeira requisição.
 
 ## Resumo mensal e retrospectiva
 

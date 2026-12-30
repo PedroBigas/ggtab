@@ -14,6 +14,10 @@ catalog:
 
 saveExact: true
 
-# Scripts de instalação são bloqueados por padrão. Este é só telemetria do Swagger UI.
+# Scripts de instalação são bloqueados por padrão. O do @prisma/engines baixa o motor das
+# migrations. O @scarf/scarf é só telemetria do Swagger UI; os outros não são necessários.
 allowBuilds:
+  '@prisma/client': false
+  '@prisma/engines': true
+  prisma: false
   '@scarf/scarf': false

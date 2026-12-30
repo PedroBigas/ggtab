@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint';
 /** Regras comuns. Cada pacote passa a própria pasta para o lint usar os tipos dele. */
 export function baseConfig(tsconfigRootDir) {
   return defineConfig(
-    globalIgnores(['dist/**', '.next/**', 'coverage/**', 'next-env.d.ts']),
+    globalIgnores(['dist/**', '.next/**', 'coverage/**', 'next-env.d.ts', 'src/generated/**']),
     {
       files: ['**/*.{ts,tsx}'],
       extends: [js.configs.recommended, tseslint.configs.recommendedTypeChecked],

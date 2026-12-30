@@ -1,0 +1,128 @@
+// Só as tabelas da etapa atual. O modelo completo está em docs/schema.prisma.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  engineType          = "client"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AuthProvider {
+  GOOGLE
+  STEAM
+}
+
+enum PlayStatus {
+  WANT_TO_PLAY
+  PLAYING
+  COMPLETED
+  DROPPED
+}
+
+// Status de uma jogada específica. "Quero jogar" não é uma jogada.
+enum PlaythroughStatus {
+  PLAYING
+  COMPLETED
+  DROPPED
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  username     String   @unique // salvar sempre em minúsculas
+  email        String?  @unique // idem. null = entrou pela Steam, que não informa email
+  passwordHash String? // null = só usa Google ou Steam
+  displayName  String?
+  avatarUrl    String?
+  bio          String?
+  isPublic     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  authIdentities AuthIdentity[]
+  library        LibraryEntry[]
+}
+
+// Login por Google ou Steam. Um usuário pode ter os dois, além da senha.
+model AuthIdentity {
+  id         String       @id @default(uuid()) @db.Uuid
+  userId     String       @db.Uuid
+  provider   AuthProvider
+  providerId String // "sub" do Google ou SteamID64
+  createdAt  DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId])
+  @@unique([userId, provider])
+}
+
+// Cópia local do IGDB. Só entra aqui o jogo que alguém buscou ou importou.
+model Game {
+  id          String    @id @default(uuid()) @db.Uuid
+  igdbId      Int       @unique
+  slug        String    @unique
+  name        String
+  summary     String?
+  coverUrl    String?
+  releaseDate DateTime? @db.Date
+  syncedAt    DateTime  @default(now()) // última atualização vinda do IGDB
+  createdAt   DateTime  @default(now())
+
+  genres  Genre[]
+  entries LibraryEntry[]
+
+  @@index([name])
+}
+
+model Genre {
+  id     Int    @id @default(autoincrement())
+  igdbId Int    @unique
+  name   String
+  games  Game[]
+}
+
+// O que o USUÁRIO diz sobre o jogo: uma linha por jogo, com o estado atual.
+// O sync nunca altera uma linha existente.
+model LibraryEntry {
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String     @db.Uuid
+  gameId    String     @db.Uuid
+  status    PlayStatus // acompanha a jogada mais recente; atualizar na mesma transação
+  rating    Int?       @db.SmallInt // nota atual, 1 a 10. É a que conta na média do jogo
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game         Game          @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  playthroughs Playthrough[]
+
+  @@unique([userId, gameId])
+  @@index([userId, status])
+  @@index([gameId])
+}
+
+// Cada vez que o usuário jogou. number = 1 é a primeira; 2 em diante, rejogadas.
+model Playthrough {
+  id             String            @id @default(uuid()) @db.Uuid
+  libraryEntryId String            @db.Uuid
+  number         Int               @db.SmallInt
+  status         PlaythroughStatus @default(PLAYING)
+  rating         Int?              @db.SmallInt // nota dada naquela jogada, 1 a 10
+  review         String?
+  reviewedAt     DateTime?
+  startedAt      DateTime?         @db.Date // null = não lembra
+  finishedAt     DateTime?         @db.Date
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  libraryEntry LibraryEntry @relation(fields: [libraryEntryId], references: [id], onDelete: Cascade)
+
+  @@unique([libraryEntryId, number])
+  @@index([reviewedAt])
+}

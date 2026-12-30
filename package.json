@@ -22,7 +22,8 @@
     "test": "turbo run test",
     "format": "prettier --write .",
     "db:up": "docker compose up --detach --wait",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @ggtab/api run db:migrate"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",

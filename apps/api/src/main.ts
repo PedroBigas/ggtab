@@ -12,6 +12,7 @@ if (existsSync('.env')) {
 const env = parseEnv(process.env);
 const app = await NestFactory.create(AppModule);
 
+app.enableShutdownHooks();
 setupSwagger(app);
 
 await app.listen(env.PORT);
