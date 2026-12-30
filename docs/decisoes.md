@@ -75,6 +75,10 @@ ON "Playthrough" ("libraryEntryId")
 WHERE status = 'PLAYING';
 ```
 
+- **Postgres 18, não 19.** O 19 saiu em novembro de 2026; o 18 já tem um ano de correções e suporte até 2030. Confirmar com o Prisma 6 na primeira migration.
+- **Imagem Debian, não Alpine**, porque o Alpine tem suporte limitado a idiomas na ordenação de texto, e as listas de jogos têm acento.
+- **`compose.yaml` é só para desenvolvimento.** A senha fica nele porque o banco só aceita conexões da própria máquina e não tem dados reais. A VPS terá o próprio arquivo, com senha no `.env`.
+
 ## Resumo mensal e retrospectiva
 
 - **Resumo por mês, no estilo do que o Spotify faz com música**: jogos zerados, horas, estilos mais jogados, melhor nota e troféus do mês. Os meses formam uma linha do tempo no perfil.

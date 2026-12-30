@@ -67,6 +67,8 @@ Basta ter o pnpm: o `pnpm install` baixa o Node 24 só para este projeto (`devEn
 - `pnpm typecheck`: checagem de tipos
 - `pnpm build`: build de produção
 - `pnpm format`: formata o código
+- `pnpm db:up`: sobe o Postgres local e espera ficar pronto (exige o Docker aberto)
+- `pnpm db:down`: para o Postgres e mantém os dados
 
 Para um pacote só: `pnpm turbo run test --filter=@ggtab/api` (ou `@ggtab/web`, `@ggtab/shared`).
 

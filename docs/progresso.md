@@ -1,7 +1,7 @@
 # Progresso
 
 **Etapa atual:** 1
-**Próxima tarefa:** Postgres local com Docker Compose
+**Próxima tarefa:** primeira migration
 
 ## Feito
 
@@ -11,7 +11,7 @@
 ## Etapa 1: MVP no ar
 
 - [x] Monorepo com `web`, `api` e `shared`, mais lint e testes configurados
-- [ ] Postgres local com Docker Compose
+- [x] Postgres local com Docker Compose
 - [ ] Primeira migration: só `User`, `Game`, `Genre`, `AuthIdentity`, `LibraryEntry` e `Playthrough`, com o SQL extra do `decisoes.md`
 - [ ] CI rodando lint e testes
 - [ ] Cadastro e login com email e senha

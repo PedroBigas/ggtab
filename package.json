@@ -20,7 +20,9 @@
     "lint": "turbo run lint && prettier --check .",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "db:up": "docker compose up --detach --wait",
+    "db:down": "docker compose down"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",

@@ -1,0 +1,27 @@
+# Só para desenvolvimento. A senha fica aqui porque o banco só aceita conexões
+# desta máquina e não guarda dados reais. Produção terá o próprio arquivo.
+name: ggtab
+
+services:
+  db:
+    # Debian, e não Alpine, para ordenar corretamente textos com acento.
+    image: postgres:18.7-trixie
+    environment:
+      POSTGRES_USER: ggtab
+      POSTGRES_PASSWORD: ggtab
+      POSTGRES_DB: ggtab
+    ports:
+      # Sem o 127.0.0.1, o Docker abriria o banco para a rede.
+      - '127.0.0.1:5432:5432'
+    volumes:
+      # A partir do Postgres 18, o volume vai aqui, e não em /data.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # Por TCP: durante a criação do banco, ele só responde pelo socket interno.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'ggtab', '-d', 'ggtab']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:
